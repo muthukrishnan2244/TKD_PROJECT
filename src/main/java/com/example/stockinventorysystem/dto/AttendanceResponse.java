@@ -18,8 +18,44 @@ public class AttendanceResponse {
     private EAttendanceStatus status;
     private String photoBase64;
     private LocalDateTime photoTimestamp;
+    private Float advance;
+    private String employeeId;
+    private String comments;
+private String location;
+    
+    public String getLocation() {
+		return location;
+	}
 
-    // Getters and Setters
+	public void setLocation(String location) {
+		this.location = location;
+	}
+    
+    public String getComments() {
+		return comments;
+	}
+
+	public void setComments(String comments) {
+		this.comments = comments;
+	}
+
+    public String getEmployeeId() {
+		return employeeId;
+	}
+
+	public void setEmployeeId(String employeeId) {
+		this.employeeId = employeeId;
+	}
+
+	public Float getAdvance() {
+		return advance;
+	}
+
+	public void setAdvance(Float advance) {
+		this.advance = advance;
+	}
+
+	// Getters and Setters
     public Long getId() {
         return id;
     }

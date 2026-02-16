@@ -4,7 +4,9 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Base64;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,9 +20,15 @@ import org.springframework.web.multipart.MultipartFile;
 import com.example.stockinventorysystem.dto.AttendanceRequest;
 import com.example.stockinventorysystem.dto.AttendanceResponse;
 import com.example.stockinventorysystem.dto.MessageResponse;
+import com.example.stockinventorysystem.model.AdvancePayment;
 import com.example.stockinventorysystem.model.Attendance;
 import com.example.stockinventorysystem.model.EAttendanceStatus;
+import com.example.stockinventorysystem.model.Employee;
+import com.example.stockinventorysystem.model.Role;
+import com.example.stockinventorysystem.repository.AdvancePaymentRepository;
 import com.example.stockinventorysystem.repository.AttendanceRepository;
+import com.example.stockinventorysystem.repository.EmployeeRepository;
+import com.example.stockinventorysystem.repository.RoleRepository;
 import com.example.stockinventorysystem.service.PhotoStorageService;
 
 import jakarta.validation.Valid;
@@ -32,15 +40,27 @@ public class AttendanceController {
 
     @Autowired
     AttendanceRepository attendanceRepository;
+    @Autowired
+    private RoleRepository roleRepository;
+    
+    @Autowired
+    private AdvancePaymentRepository advanceRepo;
 
+    @Autowired
+    private EmployeeRepository employeeRepository;
+    
     @Autowired
     private PhotoStorageService photoStorageService;
 
     @GetMapping
-    @PreAuthorize("hasRole('USER') or hasRole('MODERATOR') or hasRole('ADMIN')")
+   // @PreAuthorize("hasRole('USER') or hasRole('MODERATOR') or hasRole('ADMIN')")
     public ResponseEntity<List<AttendanceResponse>> getAllAttendance() {
         List<Attendance> attendance = attendanceRepository.findAll();
         List<AttendanceResponse> responses = attendance.stream()
+        		.sorted(Comparator.comparing(
+                        Attendance::getAttendanceDate,
+                        Comparator.nullsLast(Comparator.reverseOrder())
+                ))
                 .map(this::convertToAttendanceResponse)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(responses);
@@ -87,7 +107,7 @@ public class AttendanceController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('MODERATOR') or hasRole('ADMIN')")
+   // @PreAuthorize("hasRole('MODERATOR') or hasRole('ADMIN')")
     public ResponseEntity<?> createAttendance(@Valid @RequestBody AttendanceRequest attendanceRequest) {
         if (attendanceRepository.existsByEmpIdAndAttendanceDate(
                 attendanceRequest.getEmpId(), attendanceRequest.getAttendanceDate())) {
@@ -95,36 +115,62 @@ public class AttendanceController {
                     .badRequest()
                     .body(new MessageResponse("Error: Attendance already exists for this employee on this date!"));
         }
-
+       
+	  	  Optional<Employee> empOptional = employeeRepository.findByEmployeeNameOrEmployeeId(attendanceRequest.getEmpName(),attendanceRequest.getEmpId());
+	  	 if(empOptional.isEmpty()) {
+	  		  return ResponseEntity
+	                    .badRequest()
+	                    .body(new MessageResponse("Error: Employee Does Not Exists. "));
+	  	  }
+	  	 Optional<Role> roleOptional = Optional.empty();
+	  	 if(empOptional.get().getRoleId() != null) {
+	  		roleOptional = roleRepository.findById(empOptional.get().getRoleId());
+	  	 }
         Attendance attendance = new Attendance();
-        attendance.setEmpId(attendanceRequest.getEmpId());
-        attendance.setFirstName(attendanceRequest.getFirstName());
-        attendance.setLastName(attendanceRequest.getLastName());
-        attendance.setRole(attendanceRequest.getRole());
+        attendance.setEmpId(empOptional.get().getId().toString());
+        attendance.setFirstName(empOptional.get().getFirstName());
+        attendance.setLastName(empOptional.get().getLastName());
+        attendance.setRole(roleOptional.get().getRoleCode());
         attendance.setAttendanceDate(attendanceRequest.getAttendanceDate());
         attendance.setTimeIn(attendanceRequest.getTimeIn());
         attendance.setTimeOut(attendanceRequest.getTimeOut());
         attendance.setStatus(attendanceRequest.getStatus());
-
+        attendance.setAdvance(attendanceRequest.getAdvance());
+        attendance.setComments(attendanceRequest.getComments());
+        attendance.setLocation(attendanceRequest.getLocation());
         attendanceRepository.save(attendance);
-        return ResponseEntity.status(HttpStatus.CREATED).body(convertToAttendanceResponse(attendance));
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(attendance);
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('MODERATOR') or hasRole('ADMIN')")
+  //  @PreAuthorize("hasRole('MODERATOR') or hasRole('ADMIN')")
     public ResponseEntity<?> updateAttendance(@PathVariable Long id,
                                             @Valid @RequestBody AttendanceRequest attendanceRequest) {
         return attendanceRepository.findById(id)
                 .map(attendance -> {
-                    attendance.setEmpId(attendanceRequest.getEmpId());
-                    attendance.setFirstName(attendanceRequest.getFirstName());
+                	if(attendanceRequest.getEmpId() != null) {
+                        attendance.setEmpId(attendanceRequest.getEmpId());
+                	}
+                	if(attendanceRequest.getFirstName() != null) {
+                        attendance.setFirstName(attendanceRequest.getFirstName());	
+                	}
+                	if(attendanceRequest.getLastName() != null)
                     attendance.setLastName(attendanceRequest.getLastName());
+                	if(attendanceRequest.getRole() != null)
                     attendance.setRole(attendanceRequest.getRole());
+                	if(attendanceRequest.getAttendanceDate() != null)
                     attendance.setAttendanceDate(attendanceRequest.getAttendanceDate());
+                	if(attendanceRequest.getTimeIn() != null)
                     attendance.setTimeIn(attendanceRequest.getTimeIn());
+                	if(attendanceRequest.getTimeOut() != null)
                     attendance.setTimeOut(attendanceRequest.getTimeOut());
+                	if(attendanceRequest.getStatus() != null)
                     attendance.setStatus(attendanceRequest.getStatus());
-
+                	if(attendanceRequest.getComments() != null)
+                    attendance.setComments(attendanceRequest.getComments());
+                	if(attendanceRequest.getLocation() != null)
+                        attendance.setLocation(attendanceRequest.getLocation());
                     attendanceRepository.save(attendance);
                     return ResponseEntity.ok(convertToAttendanceResponse(attendance));
                 })
@@ -145,7 +191,7 @@ public class AttendanceController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    //@PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteAttendance(@PathVariable Long id) {
         return attendanceRepository.findById(id)
                 .map(attendance -> {
@@ -190,8 +236,12 @@ public class AttendanceController {
     }
 
     private AttendanceResponse convertToAttendanceResponse(Attendance attendance) {
+        Optional<Employee> getOptionalEmOptional = employeeRepository.findById(Long.valueOf(attendance.getEmpId()));
         AttendanceResponse response = new AttendanceResponse();
         response.setId(attendance.getId());
+        if(getOptionalEmOptional.get().getEmployeeId() != null) {
+            response.setEmployeeId(getOptionalEmOptional.get().getEmployeeId());
+        }
         response.setEmpId(attendance.getEmpId());
         response.setFirstName(attendance.getFirstName());
         response.setLastName(attendance.getLastName());
@@ -200,7 +250,9 @@ public class AttendanceController {
         response.setTimeIn(attendance.getTimeIn());
         response.setTimeOut(attendance.getTimeOut());
         response.setStatus(attendance.getStatus());
-        
+        response.setAdvance(attendance.getAdvance());
+        response.setComments(attendance.getComments());
+        response.setLocation(attendance.getLocation());
         // Include photo data if available
         if (attendance.getPhotoData() != null) {
             response.setPhotoBase64(Base64.getEncoder().encodeToString(attendance.getPhotoData()));
@@ -209,4 +261,8 @@ public class AttendanceController {
         
         return response;
     }
+    
+  
+
+   
 }

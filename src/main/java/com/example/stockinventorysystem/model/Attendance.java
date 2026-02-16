@@ -44,14 +44,43 @@ public class Attendance {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private EAttendanceStatus status;
-
-    @Column(name = "photo_data", columnDefinition = "MEDIUMBLOB")
+    @Column(name = "photo_data", columnDefinition = "BYTEA")
     private byte[] photoData;
 
     @Column(name = "photo_timestamp")
     private LocalDateTime photoTimestamp;
+    
+    @Column
+    private Float advance;
 
-    // Getters and Setters
+    private String comments;
+    
+ private String location;
+    
+    public String getLocation() {
+		return location;
+	}
+
+	public void setLocation(String location) {
+		this.location = location;
+	}
+
+    public String getComments() {
+		return comments;
+	}
+
+	public void setComments(String comments) {
+		this.comments = comments;
+	}
+    public Float getAdvance() {
+		return advance;
+	}
+
+	public void setAdvance(Float advance) {
+		this.advance = advance;
+	}
+
+	// Getters and Setters
     public Long getId() {
         return id;
     }

@@ -9,31 +9,83 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 public class AttendanceRequest {
-    @NotBlank
     private String empId;
 
-    @NotBlank
     private String firstName;
 
-    @NotBlank
     private String lastName;
+    
+    private String empName;
 
-    @NotBlank
     private String role;
+    
+    private String phone;
 
-    @NotNull
+    private String email;
+    
     private LocalDate attendanceDate;
 
-    @NotNull
     private LocalTime timeIn;
 
-    @NotNull
     private LocalTime timeOut;
 
-    @NotNull
     private EAttendanceStatus status;
+    
+    private Float Advance;
 
-    // Getters and Setters
+    private String comments;
+    
+    private String location;
+    
+    public String getLocation() {
+		return location;
+	}
+
+	public void setLocation(String location) {
+		this.location = location;
+	}
+
+	public String getComments() {
+		return comments;
+	}
+
+	public void setComments(String comments) {
+		this.comments = comments;
+	}
+
+	public String getEmpName() {
+		return empName;
+	}
+
+	public void setEmpName(String empName) {
+		this.empName = empName;
+	}
+
+	public String getPhone() {
+		return phone;
+	}
+
+	public void setPhone(String phone) {
+		this.phone = phone;
+	}
+
+	public String getEmail() {
+		return email;
+	}
+
+	public void setEmail(String email) {
+		this.email = email;
+	}
+
+	public Float getAdvance() {
+		return Advance;
+	}
+
+	public void setAdvance(Float advance) {
+		Advance = advance;
+	}
+
+	// Getters and Setters
     public String getEmpId() {
         return empId;
     }
